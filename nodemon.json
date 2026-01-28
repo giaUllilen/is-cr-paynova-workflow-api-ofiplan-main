@@ -1,0 +1,14 @@
+{
+  "watch": ["src", ".env"],
+  "ext": "ts,js,json",
+  "ignore": ["dist", "node_modules", "**/*.test.ts", "**/*.spec.ts"],
+  "exec": "ts-node src/index.ts",
+  "env": {
+    "NODE_ENV": "development"
+  },
+  "legacyWatch": false,
+  "delay": 1000,
+  "restartable": "rs",
+  "colours": true,
+  "verbose": false
+}

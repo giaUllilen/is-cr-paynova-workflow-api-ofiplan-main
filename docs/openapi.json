@@ -1,0 +1,405 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "paynova-api-ofiplan",
+    "version": "0.0.1",
+    "description": "Microservicio del proyecto Paynova para la conexión con la base de datos de Ofiplan. Este microservicio proporciona endpoints para buscar empleados utilizando stored procedures de la base de datos OFIPLAN.",
+    "contact": {
+      "name": "Jhonel Rios"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://is-cr-paynova-workflow-api-ofiplan-587328915428.us-central1.run.app",
+      "description": "Servidor de producción"
+    },
+    {
+      "url": "https://is-cr-paynova-workflow-api-ofiplan-697487592519.us-central1.run.app",
+      "description": "Servidor de staging"
+    },
+    {
+      "url": "https://is-cr-paynova-workflow-api-ofiplan-844194900662.us-central1.run.app",
+      "description": "Servidor de development"
+    },
+    {
+      "url": "http://localhost:8080",
+      "description": "Servidor de desarrollo local"
+    }
+  ],
+  "tags": [
+    {
+      "name": "empleados",
+      "description": "Endpoints para búsqueda de empleados en OFIPLAN"
+    },
+    {
+      "name": "health",
+      "description": "Endpoints de salud para Kubernetes"
+    }
+  ],
+  "paths": {
+    "/empleados": {
+      "get": {
+        "summary": "Buscar empleados por nombres",
+        "description": "Busca empleados en OFIPLAN utilizando el parámetro de nombres. Retorna una lista de empleados que coinciden con el criterio de búsqueda.",
+        "tags": ["empleados"],
+        "parameters": [
+          {
+            "name": "nombres",
+            "in": "query",
+            "required": true,
+            "description": "Nombre del empleado a buscar (solo letras, espacios, guiones y apostrofes)",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s\\-'']*$"
+            },
+            "example": "Juan"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta exitosa. Retorna lista de empleados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Empleado"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "example": 1
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": [
+                    {
+                      "co_trab": "12345",
+                      "co_mone_suel": "PEN",
+                      "nu_cnta_suel": "1234567890",
+                      "co_banc_suel": "001",
+                      "de_banc": "Banco de Crédito",
+                      "no_apel_pate": "Pérez",
+                      "no_apel_mate": "García",
+                      "no_trab": "Juan",
+                      "nu_docu_iden": "12345678"
+                    }
+                  ],
+                  "count": 1
+                }
+              }
+            },
+            "headers": {
+              "Transaction-ID": {
+                "description": "ID de transacción para trazabilidad",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Application-ID": {
+                "description": "ID de la aplicación que realiza la petición",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación. El parámetro nombres es requerido o no cumple con el formato.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Buscar empleados con parámetros completos",
+        "description": "Busca empleados en OFIPLAN utilizando código de trabajador y/o nombres. Permite búsquedas más flexibles con múltiples criterios.",
+        "tags": ["empleados"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "co_trab": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "description": "Código del trabajador (opcional)",
+                    "example": "12345"
+                  },
+                  "nombres": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "pattern": "^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s\\-'']*$",
+                    "description": "Nombre del empleado (opcional)",
+                    "example": "Juan"
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": ["co_trab"]
+                  },
+                  {
+                    "required": ["nombres"]
+                  }
+                ]
+              },
+              "example": {
+                "co_trab": "12345",
+                "nombres": "Juan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Consulta exitosa. Retorna lista de empleados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Empleado"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "example": 1
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "data": [
+                    {
+                      "co_trab": "12345",
+                      "co_mone_suel": "PEN",
+                      "nu_cnta_suel": "1234567890",
+                      "co_banc_suel": "001",
+                      "de_banc": "Banco de Crédito",
+                      "no_apel_pate": "Pérez",
+                      "no_apel_mate": "García",
+                      "no_trab": "Juan",
+                      "nu_docu_iden": "12345678"
+                    }
+                  ],
+                  "count": 1
+                }
+              }
+            },
+            "headers": {
+              "Transaction-ID": {
+                "description": "ID de transacción para trazabilidad",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Application-ID": {
+                "description": "ID de la aplicación que realiza la petición",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación. Se requiere al menos uno de los parámetros (co_trab o nombres).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/liveness": {
+      "get": {
+        "summary": "Liveness probe",
+        "description": "Endpoint de salud de Kubernetes para verificar que el contenedor está en ejecución.",
+        "tags": ["health"],
+        "responses": {
+          "200": {
+            "description": "Servicio en ejecución",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "example": "OK"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readiness": {
+      "get": {
+        "summary": "Readiness probe",
+        "description": "Endpoint de salud de Kubernetes para verificar que el servicio está listo para recibir tráfico. Incluye verificación de conexión a base de datos.",
+        "tags": ["health"],
+        "responses": {
+          "200": {
+            "description": "Servicio listo para recibir tráfico",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "example": "OK"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio no listo (posible problema con base de datos)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "example": "ERROR"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Empleado": {
+        "type": "object",
+        "description": "Información de un empleado en OFIPLAN",
+        "properties": {
+          "co_trab": {
+            "type": "string",
+            "description": "Código del trabajador",
+            "example": "12345"
+          },
+          "co_mone_suel": {
+            "type": "string",
+            "description": "Código de moneda del sueldo",
+            "example": "PEN"
+          },
+          "nu_cnta_suel": {
+            "type": "string",
+            "description": "Número de cuenta de sueldo",
+            "example": "1234567890"
+          },
+          "co_banc_suel": {
+            "type": "string",
+            "description": "Código del banco",
+            "example": "001"
+          },
+          "de_banc": {
+            "type": "string",
+            "description": "Descripción del banco",
+            "example": "Banco de Crédito del Perú"
+          },
+          "no_apel_pate": {
+            "type": "string",
+            "description": "Apellido paterno",
+            "example": "Pérez"
+          },
+          "no_apel_mate": {
+            "type": "string",
+            "description": "Apellido materno",
+            "example": "García"
+          },
+          "no_trab": {
+            "type": "string",
+            "description": "Nombre del trabajador",
+            "example": "Juan"
+          },
+          "nu_docu_iden": {
+            "type": "string",
+            "description": "Número de documento de identidad",
+            "example": "12345678"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "error": {
+            "type": "string",
+            "description": "Mensaje de error general"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "statusCode": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}
+
